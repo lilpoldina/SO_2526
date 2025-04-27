@@ -1,0 +1,28 @@
+# Ignore binaries
+bin/
+obj/
+tmp/
+
+# Ignore build output
+*.o
+*.out
+*.exe
+
+# Ignore editor/IDE specific files
+*.swp
+*.swo
+*.bak
+*.tmp
+*~
+.vscode/
+.idea/
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Ignore report PDFs (optional)
+*.pdf
+
+# Ignore ZIP files (optional if you don't want to track submissions)
+*.zip
