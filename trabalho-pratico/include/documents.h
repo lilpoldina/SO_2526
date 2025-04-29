@@ -8,7 +8,7 @@
 #include <fcntl.h>
 #include <sys/wait.h>
 
-#define MAX_DOCS 10000
+#define MAX_DOCS 2200
 
 typedef struct document Document;   
 
@@ -31,7 +31,7 @@ int getDocumentID(Document *doc);
 int addDocument(DocumentIndex *index, const char *title, const char *authors, int year, const char *path, int *new_id);
 
 // Consulta um documento pelo id. Retorna 1 se sucesso, 0 se não encontrado.
-int consultDocument(DocumentIndex *index, int id, Document *doc_out);
+int consultDocument(DocumentIndex *index, int id, Document **doc_out);
 
 // Remove um documento pelo id. Retorna 1 se sucesso, 0 se não encontrado.
 int removeDocument(DocumentIndex *index, int id);
@@ -49,7 +49,10 @@ void freeDocumentIndex(void *index);
 
 int documentByID(DocumentIndex *index, int id);
 
-void saveIndexToDisk(DocumentIndex *index);
+void saveIndexToDisc(DocumentIndex *index);
+
+void loadIndexFromDisc(DocumentIndex *index);
+
 
 // Cria um novo Document
 Document *createDocument(const char *title, const char *authors, int year, const char *path);

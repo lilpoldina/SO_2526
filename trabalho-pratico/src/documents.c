@@ -72,8 +72,8 @@ int documentByID(DocumentIndex *index, int idS) {
     return -1;
 }
 
-void saveIndexToDisk(DocumentIndex *index) {
-    int fd = open("index.dat", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+void saveIndexToDisc(DocumentIndex *index) {
+    int fd = open("./index/index.dat", O_WRONLY | O_CREAT | O_TRUNC, 0644);
 
     if(fd < 0) {
         perror("open");
@@ -126,7 +126,7 @@ DocumentIndex *initDocumentIndex(const char *baseF, int cacheS) {
     index->count = 0;
     strncpy(index->baseFolder, baseF, sizeof(index->baseFolder));
     index->cacheSize = cacheS;
-    loadIndexFromDisc(index);
+    saveIndexToDisc(index);
 
     return index;
 }
@@ -151,12 +151,12 @@ int addDocument(DocumentIndex *index, const char *titleC, const char *authorsC, 
     *new_id = doc->id;
 
     freeDocument(doc);
-
+    saveIndexToDisc(index);
     return 1;
 }
 
 
-int consultDocument(DocumentIndex *index, int idC, Document *doc_out) {
+int consultDocument(DocumentIndex *index, int idC, Document **doc_out) {
     int pos = documentByID(index, idC);
 
     if(pos == -1) {
@@ -173,18 +173,21 @@ int consultDocument(DocumentIndex *index, int idC, Document *doc_out) {
 
     doc->id = index->docs[pos].id;
 
-    *doc_out = *doc;
+    *doc_out = doc;
     return 1;
 }
 
 
-int removeDocument(DocumentIndex *index, int idC) {
+
+int removeDocument(DocumentIndex *index, int idC) { // Ta mal
     int pos = documentByID(index, idC);
 
     if(pos == -1) return 0;
 
     index->docs[pos] = index->docs[index->count - 1];
     index->count--;
+
+    saveIndexToDisc(index);
 
     return 1;
 }
@@ -247,7 +250,7 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
     int totalDocs = index->count;
     int active = 0;
     int pipefd[2];
-    pid_t pids[MAX_DOCS];
+    pid_t pids[totalDocs];
     *matching_count = 0;    
 
     //Fazer o pipe que vai ser reutilizado para todos os docs

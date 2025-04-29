@@ -10,25 +10,11 @@
 #define SERVER_FIFO "/tmp/server_fifo"
 #define MAX_MSG 512
 
-typedef struct {
-    int id;
-    char title[201];
-    char authors[201];
-    char year[5];
-    char path[65];
-} Document;
 
-Document *documents = NULL;
-int doc_count = 0;
-char document_folder[256];
 
 // Funções para load/save da base de dados
 
-void index_new(char *msg);
-void consulta(char *msg);
-void delete(char *msg);
-void handle_lines(char *msg);
-void handle_search(char *msg);
+
 void handle_shutdown();
 
 
@@ -56,14 +42,14 @@ int main(int argc, char *argv[]) {
     int server_fd;
 
     while (1) {
-        
+
         server_fd = open(SERVER_FIFO, O_RDONLY);
         if (server_fd == -1) {
             perror("open server_fifo");
             exit(EXIT_FAILURE);
         }
 
-        ssize_t bytes_read = read(server_fd, buffer, sizeof(buffer));
+            ssize_t bytes_read = read(server_fd, buffer, sizeof(buffer));
         if (bytes_read > 0) {
             buffer[bytes_read] = '\0'; // Termina string
             char operation = buffer[0];

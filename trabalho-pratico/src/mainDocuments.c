@@ -1,19 +1,19 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "../include/documentsTeste.h"
+#include "../include/documents.h"
 
 
 
 int main() {
     // Cria o índice de documentos
-    DocumentIndex *index = initDocumentIndex(".", 10);
+    DocumentIndex *index = initDocumentIndex("./index", 10);
     if (!index) {
         printf("Erro a inicializar índice.\n");
         return 1;
     }
 
     // Cria um novo documento
-    Document *doc = createDocument("Titulo ex teste", "Autor ex", 2024, "exemplo.txt");
+    Document *doc = createDocument("Titulo ex teste", "Autor ex", 2024, "../DatasetTest/Gdataset/Gdataset/5.txt");
     if (!doc) {
         printf("Erro a criar documento.\n");
         freeDocumentIndex(index);
@@ -33,7 +33,7 @@ int main() {
 
     // Consulta o documento adicionado
     Document *doc_out;
-    if (consultDocument(index, new_id, doc_out)) {
+    if (consultDocument(index, new_id, &doc_out)) {
         printf("Documento consultado: %s de %s\n", getDocumentTitle(doc_out), getDocumentAuthors(doc_out));
         freeDocument(doc_out);
     } else {
@@ -41,11 +41,11 @@ int main() {
     }
 
     // Grava o índice em disco
-    saveIndexToDisk(index);
+    saveIndexToDisc(index);
 
     // Pesquisa palavra-chave
     int linhas;
-    if (countLineswKey(index, new_id, "teste", &linhas)) {
+    if (countLineswKey(index, new_id, "Edition", &linhas)) {
         printf("Número de linhas com a keyword: %d\n", linhas);
     } else {
         printf("Falha na contagem de linhas.\n");
@@ -54,7 +54,7 @@ int main() {
     // Pesquisa concorrente
     int matching_ids[MAX_DOCS];
     int matching_count = 0;
-    if (pesquisaConcorrente(index, "teste", 2, matching_ids, &matching_count)) {
+    if (pesquisaConcorrente(index, "of", 2, matching_ids, &matching_count)) {
         printf("Documentos com a keyword:\n");
         for (int i = 0; i < matching_count; i++) {
             printf("ID: %d\n", matching_ids[i]);
