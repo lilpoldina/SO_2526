@@ -13,7 +13,7 @@ int main() {
     }
 
     // Cria um novo documento
-    Document *doc = createDocument("Titulo ex teste", "Autor ex", 2024, "../DatasetTest/Gdataset/Gdataset/5.txt");
+    Document *doc = createDocument("Titulo ex teste", "Autor ex", 2024, "/home/rodrigo/Transferências/DatasetTest/Gdataset/Gdataset/5.txt");
     if (!doc) {
         printf("Erro a criar documento.\n");
         freeDocumentIndex(index);
@@ -45,7 +45,7 @@ int main() {
 
     // Pesquisa palavra-chave
     int linhas;
-    if (countLineswKey(index, new_id, "Edition", &linhas)) {
+    if (countLineswKey(index, new_id, "and", &linhas)) {
         printf("Número de linhas com a keyword: %d\n", linhas);
     } else {
         printf("Falha na contagem de linhas.\n");
@@ -54,7 +54,7 @@ int main() {
     // Pesquisa concorrente
     int matching_ids[MAX_DOCS];
     int matching_count = 0;
-    if (pesquisaConcorrente(index, "of", 2, matching_ids, &matching_count)) {
+    if (pesquisaConcorrente(index, "Edition", 2, matching_ids, &matching_count)) {
         printf("Documentos com a keyword:\n");
         for (int i = 0; i < matching_count; i++) {
             printf("ID: %d\n", matching_ids[i]);

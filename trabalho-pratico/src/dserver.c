@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <signal.h>
+#include "../include/documents.h"
 
 #define SERVER_FIFO "/tmp/server_fifo"
 #define MAX_MSG 512
@@ -25,8 +26,11 @@ int main(int argc, char *argv[]) {
         exit(EXIT_FAILURE);
     }
 
+    char document_folder[128];
     strcpy(document_folder, argv[1]);
     int cache_size = atoi(argv[2]);
+
+    DocumentIndex *index = initDocumentIndex(document_folder,cache_size);
     
     unlink(SERVER_FIFO); // Apaga se já existir
 
@@ -35,8 +39,7 @@ int main(int argc, char *argv[]) {
         exit(EXIT_FAILURE);
     }
 
-
-    // TODO: load() meta-informação persistente do disco
+    loadIndexFromDisc(index);
 
     char buffer[MAX_MSG];
     int server_fd;
@@ -57,12 +60,49 @@ int main(int argc, char *argv[]) {
             pid_t pid = fork();
 
             if (pid == 0){
-                if (operation == 'a') index_new(buffer + 1);
-                else if (operation == 'c') consulta(buffer + 1);
-                else if (operation == 'd') delete(buffer + 1);
-                else if (operation == 'l') handle_lines(buffer + 1);
-                else if (operation == 's') handle_search(buffer + 1);
-                else if (operation == 'f') handle_shutdown();
+                switch(operation){
+                    case 'a':
+                        if(adicionaDoc(buffer + 2,index)){
+                            write(1,"Documento adicionado com sucesso",32);
+                        } else {
+                            write(2, "Erro ao adicionar ficheiro", 26);
+                        }
+                        break;
+
+                    case 'c':
+                        int id = atoi(buffer + 2);
+                        Document *doc;
+                        if (consultDocument(index, id, &doc)) {
+                            printf("ID: %d\n", getDocumentID(doc));
+                            printf("Título: %s\n", getDocumentTitle(doc));
+                            printf("Autores: %s\n", getDocumentAuthors(doc));
+                            printf("Ano: %d\n", getDocumentYear(doc));
+                            printf("Ficheiro: %s\n", getDocumentPath(doc));
+                            freeDocument(doc); // Não te esqueças disto!
+                        } else {
+                            fprintf(stderr, "Documento com ID %d não encontrado.\n", id);
+                        }
+                        break;
+
+                    case 'd':
+                        int id = atoi(buffer + 2);
+                        if (removeDocument(index, id)) {
+                            printf("Documento com ID %d removido com sucesso.\n", id);
+                        } else {
+                            fprintf(stderr, "Erro: documento com ID %d não encontrado.\n", id);
+                        }
+                        break;
+
+                    //case 'l': // linhas
+
+                    //case 's': // pesquisa
+
+                    //case 'f': // shutdown
+
+                    default:
+                        fprintf(stderr,"Operacao invalida : %c",operation);
+                }
+
 
                 close(server_fd);
                 exit(0);

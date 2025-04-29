@@ -5,7 +5,7 @@ struct document {
     char title[200];
     char authors[200];
     int year;
-    char path[64];
+    char path[128];
 };
 
 struct documentIndex {
@@ -328,17 +328,52 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
     return 1;
 }
 
+int adicionaDoc(const char *dados, DocumentIndex *index) {
+    char titulo[200], autores[200], path[128];
+    int ano;
 
+    char buffer[512];
+    strncpy(buffer, dados, sizeof(buffer));
+    buffer[sizeof(buffer) - 1] = '\0';
 
+    char *ptr = buffer;
+    char *token;
 
+    // Extrai título
+    token = strsep(&ptr, " ");
+    if (!token) { fprintf(stderr, "Erro: título ausente.\n"); return; }
+    strncpy(titulo, removeAspas(token,1), sizeof(titulo));
 
+    // Extrai autores
+    token = strsep(&ptr, " ");
+    if (!token) { fprintf(stderr, "Erro: autores ausentes.\n"); return; }
+    strncpy(autores, removeAspas(token,1), sizeof(autores));
 
+    // Extrai ano
+    token = strsep(&ptr, " ");
+    if (!token) { fprintf(stderr, "Erro: ano ausente.\n"); return; }
+    ano = atoi(removeAspas(token,1));
 
+    // Extrai caminho do ficheiro
+    token = strsep(&ptr, " ");
+    if (!token) { fprintf(stderr, "Erro: ficheiro ausente.\n"); return; }
+    strncpy(path, removeAspas(token,1), sizeof(path));
 
+    int novo_id;
+    int ok = addDocument(index, titulo, autores, ano, path, &novo_id);
+    if (ok) {
+        printf("Documento adicionado com ID: %d\n", novo_id);
+        return 0;
+    } else {
+        fprintf(stderr, "Erro ao adicionar documento.\n");
+        return 1;
+    }
+}
 
-
-
-
-
-
-
+char *removeAspas(char *string, int N) { // função para remover um numero igual de carateres no inicio e no fim de uma string
+    int l = strlen(string);
+    if(l < 2*N) return NULL;
+    string[l-N] = 0;
+    string = string + N;
+    return string;
+}

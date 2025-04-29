@@ -53,12 +53,17 @@ void saveIndexToDisc(DocumentIndex *index);
 
 void loadIndexFromDisc(DocumentIndex *index);
 
+int adicionaDoc(const char *dados, DocumentIndex *index);
+
 
 // Cria um novo Document
 Document *createDocument(const char *title, const char *authors, int year, const char *path);
 
 // Liberta um Document
 void freeDocument(void *doc);
+
+// Remove um numero igual de carateres no inicio e no fim de uma string
+void removeAspas(char *string, int N);
 
 
 #endif
