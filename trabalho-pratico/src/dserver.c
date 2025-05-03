@@ -12,116 +12,193 @@
 #define MAX_MSG 512
 
 
+volatile sig_atomic_t running = 1;
+DocumentIndex *global_index;
 
-// Funções para load/save da base de dados
+void handle_shutdown(int sig) {
+    running = 0;
+    unlink(SERVER_FIFO);
+    freeDocumentIndex(global_index);
+
+}
+
+void processCommand(const char *msg) {
+    char command[MAX_MSG];
+    strncpy(command, msg, MAX_MSG);
+    command[MAX_MSG -1] = '\0';
+
+    char *rest = command;
+    char *token;
+
+    token = strsep(&rest, "|"); // fica com o comando -a, -c etc
+    if(!token) return;
+    char *cmd = token;
+
+    token = strsep(&rest, "|"); // pid do cliente
+    if(!token) return;
+    int pid = atoi(token);
+
+    // Prepara FIFO do cliente
+    char client_fifo[64];
+    snprintf(client_fifo, sizeof(client_fifo), "/tmp/client_%d_fifo", pid);
 
 
-void handle_shutdown();
+    int fd_out = open(client_fifo, O_WRONLY);
+    if (fd_out < 0) return;
+
+
+    char response[1024] = {0};
+
+    // COMANDO SHUTDOWN
+    if(strcmp(type, "SHUTDOWN") == 0) {
+        snprintf(response, sizeof(response), "Server is shutting down\n");
+        write(fd_out, response, strlen(response));
+        close(fd_out);
+        kill(getpid(), SIGINT); // ativa o shutdown
+        return;
+    }
+
+    // COMANDO ADD
+    else if(strcmp(type, "ADD") == 0) {
+        int new_id;
+        char *title   = strsep(&rest, "|");
+        char *authors = strsep(&rest, "|");
+        char *year    = strsep(&rest, "|");
+        char *path    = strsep(&rest, "|");
+        
+        if (!title || !authors || !year || !path) {
+            snprintf(response, sizeof(response), "Error: missing fields in ADD\n");
+        }
+        else if(addDocument(global_index, title, authors, atoi(year), path, &new_id)) {
+            snprintf(response, sizeof(response), "Document %d indexado\n", new_id);
+        }
+        else {
+            snprintf(response, sizeof(response), "Erro a adicionar o document\n");
+        }
+    }
+
+    //COMANDO CONSULT
+    else if(strcmp(type, "CONSULT") == 0) {
+        char *idC = strsep(&rest, "|");
+        int id = atoi(idC);
+
+        Document *doc = NULL;
+
+        if(consultDocument(global_index, id, &doc) && doc) {
+            snprintf(response, sizeof(response), 
+                    "Title: %s\nAuthors: %s\nYear: %d\nPath: %s\n",
+                    getDocumentTitle(doc), getDocumentAuthors(doc), getDocumentYear(doc), getDocumentPath(doc));
+            freeDocument(doc);
+        }
+        else {
+            snprintf(response, sizeof(response), "Document with ID %d not found\n", id);
+        }
+    }
+
+    //COMANDO REMOVE
+    else if(strcmp(cmd, "REMOVE") == 0) {
+        char *idC = strsep(&rest, "|");
+        int id = atoi(idC);
+
+        if (removeDocument(global_index, id)) {
+            snprintf(response, sizeof(response), "Index entry %d deleted\n", id);
+        } 
+        else {
+            snprintf(response, sizeof(response), "Failed to delete document %d\n", id);
+        }
+    }
+
+    else if(strcmp(cmd, "COUNTLINES") == 0) {
+        char *idC = strsep(&rest, "|");
+        char *key = strsep(&rest, "|");
+
+        int id = atoi(idC);
+        int lines;
+
+        if (countLineswKey(global_index, id, key, &lines)) {
+            snprintf(response, sizeof(response), "%d\n", lines);
+        } else {
+            snprintf(response, sizeof(response), "Error counting lines in document %d\n", id);
+        }
+
+    }
+
+    else if(strcmp(cmd, "SEARCH") == 0 || strcmp(cmd, "SEARCHPAR") == 0) {
+        char *keyword = strsep(&rest, "|");
+        char *nProcC = strsep(&rest, "|");
+
+        int nProc = (nproc_str != NULL) ? atoi(nproc_str) : 1;
+        int ids[MAX_DOCS];
+
+        int count = 0;
+
+        if(pesquisaConcorrente(global_index, keyword, nProc, ids, &count)) {
+            char temp[1024] = "[";
+            for(int i = 0; i < count; i++) {
+                char idC[12];
+                snprintf(idC, sizeof(idC), "%d", ids[i]);
+                strcat(temp, idstr); 
+                if(i != count - 1) {
+                    strcat(temp, ",");
+                }
+            }
+            strcat(temp, "]\n");
+            strncpy(response, temp, sizeof(response));
+        }
+        else {
+            snprintf(response, sizeof(response), "Error during search\n");
+        }
+
+    }
+
+    else {
+        snprintf(response, sizeof(response), "Unknown command: %s\n", cmd);
+    }
+
+    write(fd_out, response, strlen(response));
+    close(fd_out);
+}
 
 
 
 int main(int argc, char *argv[]) {
-    if (argc != 3) {
-        fprintf(stderr, "Formato: %s (pasta) (cache_size)\n", argv[0]);
-        exit(EXIT_FAILURE);
+
+    if (argc < 3) {
+        write(STDERR_FILENO, "Usage: ./dserver <document_folder> <cache_size>\n", 50);
+        return 1;
     }
 
-    char document_folder[128];
-    strcpy(document_folder, argv[1]);
-    int cache_size = atoi(argv[2]);
+    signal(SIGINT, handle_shutdown);
 
-    DocumentIndex *index = initDocumentIndex(document_folder,cache_size);
-    
-    unlink(SERVER_FIFO); // Apaga se já existir
+    global_index = initDocumentIndex(argv[1], atoi(argv[2]));
+    loadIndexFromDisc(global_index);
 
-    if (mkfifo(SERVER_FIFO, 0666) == -1) {
-        perror("mkfifo");
-        exit(EXIT_FAILURE);
+    unlink(SERVER_FIFO);
+    mkfifo(SERVER_FIFO, 0666);
+
+    int fd = open(SERVER_FIFO, O_RDONLY);
+    if (fd < 0) {
+        perror("open");
+        return 1;
     }
 
-    loadIndexFromDisc(index);
+    char msg[512];
 
-    char buffer[MAX_MSG];
-    int server_fd;
+    while(running) {
+        ssize_t bytes = read(fd, msg, sizeof(msg) - 1);
 
-    while (1) {
-
-        server_fd = open(SERVER_FIFO, O_RDONLY);
-        if (server_fd == -1) {
-            perror("open server_fifo");
-            exit(EXIT_FAILURE);
-        }
-
-            ssize_t bytes_read = read(server_fd, buffer, sizeof(buffer));
-        if (bytes_read > 0) {
-            buffer[bytes_read] = '\0'; // Termina string
-            char operation = buffer[0];
-
+        if(bytes > 0) {
+            msg[bytes] = '\0';
             pid_t pid = fork();
 
-            if (pid == 0){
-                switch(operation){
-                    case 'a':
-                        if(adicionaDoc(buffer + 2,index)){
-                            write(1,"Documento adicionado com sucesso",32);
-                        } else {
-                            write(2, "Erro ao adicionar ficheiro", 26);
-                        }
-                        break;
-
-                    case 'c':
-                        int id = atoi(buffer + 2);
-                        Document *doc;
-                        if (consultDocument(index, id, &doc)) {
-                            printf("ID: %d\n", getDocumentID(doc));
-                            printf("Título: %s\n", getDocumentTitle(doc));
-                            printf("Autores: %s\n", getDocumentAuthors(doc));
-                            printf("Ano: %d\n", getDocumentYear(doc));
-                            printf("Ficheiro: %s\n", getDocumentPath(doc));
-                            freeDocument(doc); // Não te esqueças disto!
-                        } else {
-                            fprintf(stderr, "Documento com ID %d não encontrado.\n", id);
-                        }
-                        break;
-
-                    case 'd':
-                        int id = atoi(buffer + 2);
-                        if (removeDocument(index, id)) {
-                            printf("Documento com ID %d removido com sucesso.\n", id);
-                        } else {
-                            fprintf(stderr, "Erro: documento com ID %d não encontrado.\n", id);
-                        }
-                        break;
-
-                    //case 'l': // linhas
-
-                    //case 's': // pesquisa
-
-                    //case 'f': // shutdown
-
-                    default:
-                        fprintf(stderr,"Operacao invalida : %c",operation);
-                }
-
-
-                close(server_fd);
+            if(pid == 0) {
+                processCommand(msg);
                 exit(0);
-            } 
-            
-            else if (pid > 0){
-                close(server_fd);
-            } 
-            
-            else {
-                perror("fork");
-                close(server_fd);
             }
-        } 
-        
-        else {
-            close(server_fd);
+
         }
     }
 
+    close(fd);
     return 0;
 }

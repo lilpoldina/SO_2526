@@ -341,28 +341,43 @@ int adicionaDoc(const char *dados, DocumentIndex *index) {
 
     // Extrai título
     token = strsep(&ptr, " ");
-    if (!token) { fprintf(stderr, "Erro: título ausente.\n"); return; }
+    if (!token) { 
+        fprintf(stderr, "Erro: título ausente.\n"); 
+        return; 
+    }
+
     strncpy(titulo, removeAspas(token,1), sizeof(titulo));
 
     // Extrai autores
     token = strsep(&ptr, " ");
-    if (!token) { fprintf(stderr, "Erro: autores ausentes.\n"); return; }
+    if (!token) { 
+        fprintf(stderr, "Erro: autores ausentes.\n"); 
+        return; 
+    }
+
     strncpy(autores, removeAspas(token,1), sizeof(autores));
 
     // Extrai ano
     token = strsep(&ptr, " ");
-    if (!token) { fprintf(stderr, "Erro: ano ausente.\n"); return; }
+    if (!token) { 
+        fprintf(stderr, "Erro: ano ausente.\n"); 
+        return; 
+    }
+
     ano = atoi(removeAspas(token,1));
 
     // Extrai caminho do ficheiro
     token = strsep(&ptr, " ");
-    if (!token) { fprintf(stderr, "Erro: ficheiro ausente.\n"); return; }
+    if (!token) { 
+        fprintf(stderr, "Erro: ficheiro ausente.\n"); 
+        return; 
+    }
+
     strncpy(path, removeAspas(token,1), sizeof(path));
 
     int novo_id;
     int ok = addDocument(index, titulo, autores, ano, path, &novo_id);
     if (ok) {
-        printf("Documento adicionado com ID: %d\n", novo_id);
         return 0;
     } else {
         fprintf(stderr, "Erro ao adicionar documento.\n");
