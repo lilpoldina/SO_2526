@@ -63,7 +63,7 @@ Document *createDocument(const char *title, const char *authors, int year, const
 void freeDocument(void *doc);
 
 // Remove um numero igual de carateres no inicio e no fim de uma string
-void removeAspas(char *string, int N);
+char *removeAspas(char *string, int N);
 
 
 #endif

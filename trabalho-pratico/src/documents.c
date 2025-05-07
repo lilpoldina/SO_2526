@@ -73,7 +73,7 @@ int documentByID(DocumentIndex *index, int idS) {
 }
 
 void saveIndexToDisc(DocumentIndex *index) {
-    int fd = open("./index/index.dat", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    int fd = open("../index/index.dat", O_WRONLY | O_CREAT | O_TRUNC, 0644);
 
     if(fd < 0) {
         perror("open");
@@ -94,7 +94,7 @@ void saveIndexToDisc(DocumentIndex *index) {
 
 
 void loadIndexFromDisc(DocumentIndex *index) {
-    int fd = open("index.dat", O_RDONLY);
+    int fd = open("../index/index.dat", O_RDONLY);
 
     if(fd < 0) {
         perror("open");
@@ -343,7 +343,7 @@ int adicionaDoc(const char *dados, DocumentIndex *index) {
     token = strsep(&ptr, " ");
     if (!token) { 
         fprintf(stderr, "Erro: título ausente.\n"); 
-        return; 
+        return 1; 
     }
 
     strncpy(titulo, removeAspas(token,1), sizeof(titulo));
@@ -352,7 +352,7 @@ int adicionaDoc(const char *dados, DocumentIndex *index) {
     token = strsep(&ptr, " ");
     if (!token) { 
         fprintf(stderr, "Erro: autores ausentes.\n"); 
-        return; 
+        return 1; 
     }
 
     strncpy(autores, removeAspas(token,1), sizeof(autores));
@@ -361,7 +361,7 @@ int adicionaDoc(const char *dados, DocumentIndex *index) {
     token = strsep(&ptr, " ");
     if (!token) { 
         fprintf(stderr, "Erro: ano ausente.\n"); 
-        return; 
+        return 1; 
     }
 
     ano = atoi(removeAspas(token,1));
@@ -370,7 +370,7 @@ int adicionaDoc(const char *dados, DocumentIndex *index) {
     token = strsep(&ptr, " ");
     if (!token) { 
         fprintf(stderr, "Erro: ficheiro ausente.\n"); 
-        return; 
+        return 1; 
     }
 
     strncpy(path, removeAspas(token,1), sizeof(path));

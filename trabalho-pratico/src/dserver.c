@@ -8,7 +8,7 @@
 #include <signal.h>
 #include "../include/documents.h"
 
-#define SERVER_FIFO "/tmp/server_fifo"
+#define SERVER_FIFO "../tmp/server_fifo"
 #define MAX_MSG 512
 
 
@@ -50,7 +50,7 @@ void processCommand(const char *msg) {
     char response[1024] = {0};
 
     // COMANDO SHUTDOWN
-    if(strcmp(type, "SHUTDOWN") == 0) {
+    if(strcmp(cmd, "SHUTDOWN") == 0) {
         snprintf(response, sizeof(response), "Server is shutting down\n");
         write(fd_out, response, strlen(response));
         close(fd_out);
@@ -59,7 +59,7 @@ void processCommand(const char *msg) {
     }
 
     // COMANDO ADD
-    else if(strcmp(type, "ADD") == 0) {
+    else if(strcmp(cmd, "ADD") == 0) {
         int new_id;
         char *title   = strsep(&rest, "|");
         char *authors = strsep(&rest, "|");
@@ -78,7 +78,7 @@ void processCommand(const char *msg) {
     }
 
     //COMANDO CONSULT
-    else if(strcmp(type, "CONSULT") == 0) {
+    else if(strcmp(cmd, "CONSULT") == 0) {
         char *idC = strsep(&rest, "|");
         int id = atoi(idC);
 
@@ -127,7 +127,7 @@ void processCommand(const char *msg) {
         char *keyword = strsep(&rest, "|");
         char *nProcC = strsep(&rest, "|");
 
-        int nProc = (nproc_str != NULL) ? atoi(nproc_str) : 1;
+        int nProc = (nProcC != NULL) ? atoi(nProcC) : 1;
         int ids[MAX_DOCS];
 
         int count = 0;
@@ -137,7 +137,7 @@ void processCommand(const char *msg) {
             for(int i = 0; i < count; i++) {
                 char idC[12];
                 snprintf(idC, sizeof(idC), "%d", ids[i]);
-                strcat(temp, idstr); 
+                strcat(temp, idC); 
                 if(i != count - 1) {
                     strcat(temp, ",");
                 }
