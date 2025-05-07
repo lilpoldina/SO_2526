@@ -40,7 +40,7 @@ void processCommand(const char *msg) {
 
     // Prepara FIFO do cliente
     char client_fifo[64];
-    snprintf(client_fifo, sizeof(client_fifo), "/tmp/client_%d_fifo", pid);
+    snprintf(client_fifo, sizeof(client_fifo), "../tmp/clientFifo_%d", pid);
 
 
     int fd_out = open(client_fifo, O_WRONLY);
@@ -164,7 +164,7 @@ void processCommand(const char *msg) {
 int main(int argc, char *argv[]) {
 
     if (argc < 3) {
-        write(STDERR_FILENO, "Usage: ./dserver <document_folder> <cache_size>\n", 50);
+        write(STDERR_FILENO, "Usage: ./dserver <document_folder> <cache_size>\n", 49);
         return 1;
     }
 
