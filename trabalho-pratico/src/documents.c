@@ -217,7 +217,7 @@ int countLineswKey(DocumentIndex *index, int idC, const char *keyword, int *line
         return 0;
     }
 
-    char path[128];
+    char path[512];
     if(index->baseFolder[strlen(index->baseFolder) - 1] == '/'){
         snprintf(path, sizeof(path), "%s%s", index->baseFolder, index->docs[pos].path);
     }
@@ -279,7 +279,7 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
     //Fazer todos os pids
     for(int i = 0; i < totalDocs; i++) {
         pid_t pid = fork();
-        char path[128];
+        char path[512];
         if(index->baseFolder[strlen(index->baseFolder)-1] == '/'){
             snprintf(path, sizeof(path), "%s%s", index->baseFolder, index->docs[i].path);
         }
