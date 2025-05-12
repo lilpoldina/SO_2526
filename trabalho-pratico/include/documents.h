@@ -21,6 +21,8 @@ const char *getDocumentTitle(Document *doc);
 
 const char *getDocumentAuthors(Document *doc);
 
+int getCount(DocumentIndex *ind);
+
 int getDocumentYear(Document *doc);
 
 const char *getDocumentPath(Document *doc);

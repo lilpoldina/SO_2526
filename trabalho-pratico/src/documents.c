@@ -44,6 +44,10 @@ const char *getDocumentTitle(Document *doc) {
     return doc->title;
 }
 
+int getCount(DocumentIndex *ind) {
+    return ind->count;
+}
+
 const char *getDocumentAuthors(Document *doc) {
     return doc->authors;
 }
@@ -145,7 +149,12 @@ int addDocument(DocumentIndex *index, const char *titleC, const char *authorsC, 
     Document *doc = createDocument(titleC, authorsC, yearC, pathC);
     if(!doc) return 0;
 
-    doc->id = index->count + 1;
+    int max_id = 0;
+    for (int i = 0; i < index->count; i++) {
+    if (index->docs[i].id > max_id)
+        max_id = index->docs[i].id;
+    }
+    doc->id = max_id + 1;
 
     index->docs[index->count++] = *doc;
     *new_id = doc->id;
@@ -191,6 +200,7 @@ int removeDocument(DocumentIndex *index, int idC) { // Ta mal
 
     return 1;
 }
+
 
 int countLineswKey(DocumentIndex *index, int idC, const char *keyword, int *lines) {
     int pos = documentByID(index, idC);

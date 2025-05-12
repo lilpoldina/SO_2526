@@ -19,7 +19,11 @@ void handle_shutdown(int sig) {
     running = 0;
     unlink(SERVER_FIFO);
     freeDocumentIndex(global_index);
-
+    int fd = open(SERVER_FIFO, O_WRONLY);
+    if (fd >= 0) {
+        write(fd, "X", 1);  // força o read a sair
+        close(fd);
+    }
 }
 
 void processCommand(const char *msg) {
@@ -54,7 +58,7 @@ void processCommand(const char *msg) {
         snprintf(response, sizeof(response), "Server is shutting down\n");
         write(fd_out, response, strlen(response));
         close(fd_out);
-        kill(getpid(), SIGINT); // ativa o shutdown
+        kill(getppid(), SIGINT); // ativa o shutdown
         return;
     }
 
@@ -173,10 +177,11 @@ int main(int argc, char *argv[]) {
     global_index = initDocumentIndex(argv[1], atoi(argv[2]));
     loadIndexFromDisc(global_index);
 
+
     unlink(SERVER_FIFO);
     mkfifo(SERVER_FIFO, 0666);
 
-    int fd = open(SERVER_FIFO, O_RDONLY);
+    int fd = open(SERVER_FIFO, O_RDONLY );
     if (fd < 0) {
         perror("open");
         return 1;

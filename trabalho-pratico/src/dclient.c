@@ -90,7 +90,7 @@ int main(int argc, char *argv[]) {
     }
 
     //Comando REMOVE
-    else if(strcmp(argv[1], "-d") && argc == 3) {
+    else if(strcmp(argv[1], "-d") == 0 && argc == 3) {
         req.cmd = CMD_REMOVE;
 
         strncpy(req.key, removeAspas(argv[2], 1), sizeof(req.key));
@@ -123,7 +123,7 @@ int main(int argc, char *argv[]) {
     }
 
     //Comando SHUTDOWN
-    else if(strcmp(argv[1], "-f") && argc == 2) {
+    else if(strcmp(argv[1], "-f") == 0 && argc == 2) {
         req.cmd = CMD_SHUTDOWN;
         snprintf(message, sizeof(message), "SHUTDOWN|%d", pid);
     }
