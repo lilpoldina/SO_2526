@@ -74,10 +74,11 @@ int main(int argc, char *argv[]) {
     if(strcmp(argv[1], "-a") == 0 && argc == 6) {
         req.cmd = CMD_ADD;
 
-        strncpy(req.title, removeAspas(argv[2], 1), sizeof(req.title));
-        strncpy(req.authors, removeAspas(argv[3], 1), sizeof(req.authors));
-        strncpy(req.year, removeAspas(argv[4], 1), sizeof(req.year));
-        strncpy(req.path, removeAspas(argv[5], 1), sizeof(req.path));
+
+        strncpy(req.title, argv[2], sizeof(req.title));
+        strncpy(req.authors, argv[3], sizeof(req.authors));
+        strncpy(req.year, argv[4], sizeof(req.year));
+        strncpy(req.path, argv[5], sizeof(req.path));
         snprintf(message, sizeof(message), "ADD|%d|%s|%s|%s|%s", pid, req.title, req.authors, req.year, req.path);
     }
 
@@ -85,7 +86,7 @@ int main(int argc, char *argv[]) {
     else if(strcmp(argv[1], "-c") == 0 && argc == 3) {
         req.cmd = CMD_CONSULT;
 
-        strncpy(req.key, removeAspas(argv[2], 1), sizeof(req.key));
+        strncpy(req.key, argv[2], sizeof(req.key));
         snprintf(message, sizeof(message), "CONSULT|%d|%s", pid, req.key);
     }
 
@@ -93,7 +94,7 @@ int main(int argc, char *argv[]) {
     else if(strcmp(argv[1], "-d") == 0 && argc == 3) {
         req.cmd = CMD_REMOVE;
 
-        strncpy(req.key, removeAspas(argv[2], 1), sizeof(req.key));
+        strncpy(req.key, argv[2], sizeof(req.key));
         snprintf(message, sizeof(message), "REMOVE|%d|%s", pid, req.key);
     }
 
@@ -108,7 +109,7 @@ int main(int argc, char *argv[]) {
 
     //Pesquisa concorrente / pesquisa normal
     else if(strcmp(argv[1], "-s") == 0 && (argc == 3 || argc == 4)) {
-        strncpy(req.keyword, removeAspas(argv[2], 1), sizeof(req.keyword));
+        strncpy(req.keyword, argv[2], sizeof(req.keyword));
 
         if(argc == 4) {
             req.cmd = CMD_SEARCH_PARALLEL;

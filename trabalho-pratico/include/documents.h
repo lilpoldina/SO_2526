@@ -15,7 +15,7 @@ typedef struct document Document;
 typedef struct documentIndex DocumentIndex;
 
 // Inicializa o índice (chamado no main do servidor)
-DocumentIndex *initDocumentIndex(const char *baseF, int cacheS);
+DocumentIndex *loadOrInitDocumentIndex(const char *baseF, int cacheS);
 
 const char *getDocumentTitle(Document *doc);
 
@@ -64,8 +64,7 @@ Document *createDocument(const char *title, const char *authors, int year, const
 // Liberta um Document
 void freeDocument(void *doc);
 
-// Remove um numero igual de carateres no inicio e no fim de uma string
-char *removeAspas(char *string, int N);
+// REST IN PISS REMOVEASPAS
 
 
 #endif

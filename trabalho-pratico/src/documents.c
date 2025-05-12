@@ -120,17 +120,23 @@ void loadIndexFromDisc(DocumentIndex *index) {
 
 
 
-DocumentIndex *initDocumentIndex(const char *baseF, int cacheS) {
+DocumentIndex *loadOrInitDocumentIndex(const char *baseF, int cacheS) {
     DocumentIndex *index = malloc(sizeof(DocumentIndex));
     if (!index) {
         perror("malloc");
         return NULL;
     }
 
-    index->count = 0;
-    strncpy(index->baseFolder, baseF, sizeof(index->baseFolder));
-    index->cacheSize = cacheS;
-    saveIndexToDisc(index);
+    int fd = open("../index/index.dat", O_RDONLY);
+    if (fd >= 0) {
+        close(fd);
+        loadIndexFromDisc(index);
+    } else {
+        index->count = 0;
+        strncpy(index->baseFolder, baseF, sizeof(index->baseFolder));
+        index->cacheSize = cacheS;
+        saveIndexToDisc(index);
+    }
 
     return index;
 }
@@ -159,7 +165,6 @@ int addDocument(DocumentIndex *index, const char *titleC, const char *authorsC, 
     index->docs[index->count++] = *doc;
     *new_id = doc->id;
 
-    freeDocument(doc);
     saveIndexToDisc(index);
     return 1;
 }
@@ -172,17 +177,10 @@ int consultDocument(DocumentIndex *index, int idC, Document **doc_out) {
         return 0;
     }
 
-    Document *doc = createDocument(
-        index->docs[pos].title,
-        index->docs[pos].authors,
-        index->docs[pos].year,
-        index->docs[pos].path
-    );
-    if(!doc) return 0;
+    *doc_out = malloc(sizeof(Document));
+    if (!*doc_out) return 0;
 
-    doc->id = index->docs[pos].id;
-
-    *doc_out = doc;
+    **doc_out = index->docs[pos];  // copia segura
     return 1;
 }
 
@@ -219,6 +217,15 @@ int countLineswKey(DocumentIndex *index, int idC, const char *keyword, int *line
         return 0;
     }
 
+    char path[128];
+    if(index->baseFolder[strlen(index->baseFolder) - 1] == '/'){
+        snprintf(path, sizeof(path), "%s%s", index->baseFolder, index->docs[pos].path);
+    }
+    else{
+        snprintf(path, sizeof(path), "%s/%s", index->baseFolder, index->docs[pos].path);
+    }
+    
+
     //Processo filho
     if(pid == 0) {
         close(pipefd[0]); // fecha read end
@@ -226,7 +233,7 @@ int countLineswKey(DocumentIndex *index, int idC, const char *keyword, int *line
         close(pipefd[1]);
 
         //Substitui o processo filho pelo grep (lê linhas de um ficheiro, procura linhas que contem a keyword e conta essas linhas)
-        execlp("grep", "grep", "-c", keyword, index->docs[pos].path, (char *)NULL);
+        execlp("grep", "grep", "-c", keyword, path, (char *)NULL);
 
         //Se o exec falhar
         write(2, "Erro no exec\n", 13);
@@ -272,6 +279,13 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
     //Fazer todos os pids
     for(int i = 0; i < totalDocs; i++) {
         pid_t pid = fork();
+        char path[128];
+        if(index->baseFolder[strlen(index->baseFolder)-1] == '/'){
+            snprintf(path, sizeof(path), "%s%s", index->baseFolder, index->docs[i].path);
+        }
+        else{
+            snprintf(path, sizeof(path), "%s/%s", index->baseFolder, index->docs[i].path);
+        }
 
         if(pid == -1) {
             write(2, "Erro no fork\n", 13); //se for preciso altera se para dizer em que doc ocorreu o erro
@@ -284,7 +298,7 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
             close(pipefd[0]); // fecha read end
 
             //Executa grep -q (quiet não imprime nada)
-            execlp("grep", "grep", "-q", keyword, index->docs[i].path, (char *)NULL);
+            execlp("grep", "grep", "-q", keyword, path, (char *)NULL);
 
             //se exec falhar
             write(2, "Erro no exec\n", 13);
@@ -356,7 +370,7 @@ int adicionaDoc(const char *dados, DocumentIndex *index) {
         return 1; 
     }
 
-    strncpy(titulo, removeAspas(token,1), sizeof(titulo));
+    strncpy(titulo, token, sizeof(titulo));
 
     // Extrai autores
     token = strsep(&ptr, " ");
@@ -365,7 +379,7 @@ int adicionaDoc(const char *dados, DocumentIndex *index) {
         return 1; 
     }
 
-    strncpy(autores, removeAspas(token,1), sizeof(autores));
+    strncpy(autores, token, sizeof(autores));
 
     // Extrai ano
     token = strsep(&ptr, " ");
@@ -374,7 +388,7 @@ int adicionaDoc(const char *dados, DocumentIndex *index) {
         return 1; 
     }
 
-    ano = atoi(removeAspas(token,1));
+    ano = atoi(token);
 
     // Extrai caminho do ficheiro
     token = strsep(&ptr, " ");
@@ -383,7 +397,7 @@ int adicionaDoc(const char *dados, DocumentIndex *index) {
         return 1; 
     }
 
-    strncpy(path, removeAspas(token,1), sizeof(path));
+    strncpy(path, token, sizeof(path));
 
     int novo_id;
     int ok = addDocument(index, titulo, autores, ano, path, &novo_id);
@@ -393,12 +407,4 @@ int adicionaDoc(const char *dados, DocumentIndex *index) {
         fprintf(stderr, "Erro ao adicionar documento.\n");
         return 1;
     }
-}
-
-char *removeAspas(char *string, int N) { // função para remover um numero igual de carateres no inicio e no fim de uma string
-    int l = strlen(string);
-    if(l < 2*N) return NULL;
-    string[l-N] = 0;
-    string = string + N;
-    return string;
 }

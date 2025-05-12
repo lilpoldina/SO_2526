@@ -58,7 +58,7 @@ void processCommand(const char *msg) {
         snprintf(response, sizeof(response), "Server is shutting down\n");
         write(fd_out, response, strlen(response));
         close(fd_out);
-        kill(getppid(), SIGINT); // ativa o shutdown
+        kill(getpid(), SIGINT); // ativa o shutdown
         return;
     }
 
@@ -72,6 +72,7 @@ void processCommand(const char *msg) {
         
         if (!title || !authors || !year || !path) {
             snprintf(response, sizeof(response), "Error: missing fields in ADD\n");
+            write(fd_out,response,sizeof(response));
         }
         else if(addDocument(global_index, title, authors, atoi(year), path, &new_id)) {
             snprintf(response, sizeof(response), "Document %d indexado\n", new_id);
@@ -112,6 +113,7 @@ void processCommand(const char *msg) {
         }
     }
 
+    //COMANDO COUNTLINES
     else if(strcmp(cmd, "COUNTLINES") == 0) {
         char *idC = strsep(&rest, "|");
         char *key = strsep(&rest, "|");
@@ -174,8 +176,7 @@ int main(int argc, char *argv[]) {
 
     signal(SIGINT, handle_shutdown);
 
-    global_index = initDocumentIndex(argv[1], atoi(argv[2]));
-    loadIndexFromDisc(global_index);
+    global_index = loadOrInitDocumentIndex(argv[1], atoi(argv[2]));
 
 
     unlink(SERVER_FIFO);
@@ -194,13 +195,7 @@ int main(int argc, char *argv[]) {
 
         if(bytes > 0) {
             msg[bytes] = '\0';
-            pid_t pid = fork();
-
-            if(pid == 0) {
-                processCommand(msg);
-                exit(0);
-            }
-
+            processCommand(msg);
         }
     }
 
