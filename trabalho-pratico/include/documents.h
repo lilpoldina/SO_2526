@@ -9,8 +9,11 @@
 #include <sys/wait.h>
 
 #define MAX_DOCS 2200
+#define MAX_CACHE 1024
 
-typedef struct document Document;   
+typedef struct document Document;
+
+typedef struct docCache DocCache;
 
 typedef struct documentIndex DocumentIndex;
 
@@ -57,12 +60,17 @@ void loadIndexFromDisc(DocumentIndex *index);
 
 int adicionaDoc(const char *dados, DocumentIndex *index);
 
+Document *obterDocumentoDaCache(DocumentIndex *index, int id);
+
 
 // Cria um novo Document
 Document *createDocument(const char *title, const char *authors, int year, const char *path);
 
 // Liberta um Document
 void freeDocument(void *doc);
+
+Document *obterDocumentoDaCache(DocumentIndex *index, int id);
+
 
 // REST IN PISS REMOVEASPAS
 

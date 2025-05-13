@@ -221,6 +221,7 @@ int main(int argc, char *argv[]) {
     }
     fd_write_global = fd_write;
 
+
     char msg[512];
     ssize_t bytes;
 
