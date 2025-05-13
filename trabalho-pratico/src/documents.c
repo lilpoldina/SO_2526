@@ -179,19 +179,36 @@ int addDocument(DocumentIndex *index, const char *titleC, const char *authorsC, 
     return 1;
 }
 
-Document *obterDocumentoDaCache(DocumentIndex *index, int id) {
+Document *obterDocumentoDaCache(DocumentIndex *index, int id) { 
     //verifica se já está na cache
     for (int i = 0; i < index->tamanhoCache; i++) {
         if (index->cache[i].id == id) {
             return &index->cache[i].doc;
         }
     }
-
-    //não estando na cache, procura no array principal
+    // se nao esta na cache só vai buscar ao disco
     int pos = documentByID(index, id);
     if (pos == -1) return NULL;
 
-    //adiciona à cache usando FIFO
+    Document *doc = createDocument(index->docs[pos].title, index->docs[pos].authors,
+                                   index->docs[pos].year, index->docs[pos].path);
+    if (!doc) return NULL;
+    return doc;
+}
+
+void cacheDocument(DocumentIndex *index, int id) {
+    //verifica se ja está na cache
+    for(int i = 0; i < index->tamanhoCache; i++) {
+        if(index->cache[i].id == id) return;
+    }
+    
+    //se não está adiciona
+    int pos = documentByID(index, id);
+    if (pos == -1) return NULL;
+
+     
+ 
+     //adiciona à cache usando FIFO
     if (index->tamanhoCache < index->maxCache) {
         index->cache[index->tamanhoCache].id = id;
         index->cache[index->tamanhoCache].doc = index->docs[pos];
@@ -414,59 +431,3 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
     return 1;
 }
 
-int adicionaDoc(const char *dados, DocumentIndex *index) {
-    char titulo[200], autores[200], path[128];
-    int ano;
-
-    char buffer[512];
-    strncpy(buffer, dados, sizeof(buffer));
-    buffer[sizeof(buffer) - 1] = '\0';
-
-    char *ptr = buffer;
-    char *token;
-
-    // Extrai título
-    token = strsep(&ptr, " ");
-    if (!token) { 
-        fprintf(stderr, "Erro: título ausente.\n"); 
-        return 1; 
-    }
-
-    strncpy(titulo, token, sizeof(titulo));
-
-    // Extrai autores
-    token = strsep(&ptr, " ");
-    if (!token) { 
-        fprintf(stderr, "Erro: autores ausentes.\n"); 
-        return 1; 
-    }
-
-    strncpy(autores, token, sizeof(autores));
-
-    // Extrai ano
-    token = strsep(&ptr, " ");
-    if (!token) { 
-        fprintf(stderr, "Erro: ano ausente.\n"); 
-        return 1; 
-    }
-
-    ano = atoi(token);
-
-    // Extrai caminho do ficheiro
-    token = strsep(&ptr, " ");
-    if (!token) { 
-        fprintf(stderr, "Erro: ficheiro ausente.\n"); 
-        return 1; 
-    }
-
-    strncpy(path, token, sizeof(path));
-
-    int novo_id;
-    int ok = addDocument(index, titulo, autores, ano, path, &novo_id);
-    if (ok) {
-        return 0;
-    } else {
-        fprintf(stderr, "Erro ao adicionar documento.\n");
-        return 1;
-    }
-}
