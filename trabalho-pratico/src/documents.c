@@ -213,16 +213,13 @@ Document *obterDocumentoDaCache(DocumentIndex *index, int id) {
 
 
 int consultDocument(DocumentIndex *index, int idC, Document **doc_out) {
-    int pos = documentByID(index, idC);
-
-    if(pos == -1) {
-        return 0;
-    }
+    Document *cached = obterDocumentoDaCache(index, idC);
+    if (!cached) return 0;
 
     *doc_out = malloc(sizeof(Document));
     if (!*doc_out) return 0;
 
-    **doc_out = index->docs[pos];  // copia segura
+    **doc_out = *cached;
     return 1;
 }
 
@@ -255,9 +252,9 @@ int removeDocument(DocumentIndex *index, int idC) {
 
 
 int countLineswKey(DocumentIndex *index, int idC, const char *keyword, int *lines) {
-    int pos = documentByID(index, idC);
-
-    if(pos == -1) return 0;
+    
+    Document *doc = obterDocumentoDaCache(index, idC);
+    if (!doc) return 0;
 
     int pipefd[2];
     if(pipe(pipefd) == -1) {
@@ -273,10 +270,10 @@ int countLineswKey(DocumentIndex *index, int idC, const char *keyword, int *line
 
     char path[512];
     if(index->baseFolder[strlen(index->baseFolder) - 1] == '/'){
-        snprintf(path, sizeof(path), "%s%s", index->baseFolder, index->docs[pos].path);
+        snprintf(path, sizeof(path), "%s%s", index->baseFolder, doc->path);
     }
     else{
-        snprintf(path, sizeof(path), "%s/%s", index->baseFolder, index->docs[pos].path);
+        snprintf(path, sizeof(path), "%s/%s", index->baseFolder, doc->path);
     }
     
 
@@ -350,6 +347,17 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
 
             //So escreve no pipe se encontra a keyword
             close(pipefd[0]); // fecha read end
+
+            Document *doc = obterDocumentoDaCache(index, index->docs[i].id);
+            if(!doc) _exit(1);
+
+            char path[512];
+            if(index->baseFolder[strlen(index->baseFolder)-1]=='/'){
+                snprintf(path,sizeof(path),"%s%s",index->baseFolder,doc->path);
+            }
+            else {
+                snprintf(path,sizeof(path),"%s%s", index->baseFolder, doc->path);
+            }
 
             //Executa grep -q (quiet não imprime nada)
             execlp("grep", "grep", "-q", keyword, path, (char *)NULL);
