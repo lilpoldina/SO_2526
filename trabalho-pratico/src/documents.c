@@ -8,11 +8,18 @@ struct document {
     char path[128];
 };
 
+struct docCache {
+    int id;
+    Document doc;
+};
+
 struct documentIndex {
     Document docs[MAX_DOCS];
     int count;
     char baseFolder[256];
-    int cacheSize;
+    int maxCache;
+    DocCache cache[MAX_CACHE];
+    int tamanhoCache;
 };
 
 
@@ -134,7 +141,7 @@ DocumentIndex *loadOrInitDocumentIndex(const char *baseF, int cacheS) {
     } else {
         index->count = 0;
         strncpy(index->baseFolder, baseF, sizeof(index->baseFolder));
-        index->cacheSize = cacheS;
+        index->maxCache = cacheS;
         saveIndexToDisc(index);
     }
 
@@ -166,8 +173,40 @@ int addDocument(DocumentIndex *index, const char *titleC, const char *authorsC, 
     *new_id = doc->id;
 
     saveIndexToDisc(index);
+    free(doc);
     return 1;
 }
+
+Document *obterDocumentoDaCache(DocumentIndex *index, int id) {
+    //verifica se já está na cache
+    for (int i = 0; i < index->tamanhoCache; i++) {
+        if (index->cache[i].id == id) {
+            return &index->cache[i].doc;
+        }
+    }
+
+    //não estando na cache, procura no array principal
+    int pos = documentByID(index, id);
+    if (pos == -1) return NULL;
+
+    //adiciona à cache usando FIFO
+    if (index->tamanhoCache < index->maxCache) {
+        index->cache[index->tamanhoCache].id = id;
+        index->cache[index->tamanhoCache].doc = index->docs[pos];
+        index->tamanhoCache++;
+        return &index->cache[index->tamanhoCache - 1].doc;
+    } else {
+        // cache cheia remove o mais antigo
+        for (int i = 1; i < index->maxCache; i++) {
+            index->cache[i - 1] = index->cache[i];
+        }
+        // adiciona na ultima posição
+        index->cache[index->maxCache - 1].id = id;
+        index->cache[index->maxCache - 1].doc = index->docs[pos];
+        return &index->cache[index->maxCache - 1].doc;
+    }
+}
+
 
 
 int consultDocument(DocumentIndex *index, int idC, Document **doc_out) {
@@ -185,19 +224,31 @@ int consultDocument(DocumentIndex *index, int idC, Document **doc_out) {
 }
 
 
-
-int removeDocument(DocumentIndex *index, int idC) { // Ta mal
+int removeDocument(DocumentIndex *index, int idC) {
     int pos = documentByID(index, idC);
+    if (pos == -1) return 0;
 
-    if(pos == -1) return 0;
-
+    //remove do array principal
     index->docs[pos] = index->docs[index->count - 1];
     index->count--;
+
+    //remove da cache, se lá estiver
+    for (int i = 0; i < index->tamanhoCache; i++) {
+        if (index->cache[i].id == idC) {
+            //shift dos elementos seguintes
+            for (int j = i; j < index->tamanhoCache - 1; j++) {
+                index->cache[j] = index->cache[j + 1];
+            }
+            index->tamanhoCache--;
+            break; 
+        }
+    }
 
     saveIndexToDisc(index);
 
     return 1;
 }
+
 
 
 int countLineswKey(DocumentIndex *index, int idC, const char *keyword, int *lines) {
