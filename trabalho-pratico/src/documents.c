@@ -131,6 +131,8 @@ DocumentIndex *loadOrInitDocumentIndex(const char *baseF, int cacheS) {
     if (fd >= 0) {
         close(fd);
         loadIndexFromDisc(index);
+        strncpy(index->baseFolder, baseF, sizeof(index->baseFolder));
+        index->cacheSize = cacheS;
     } else {
         index->count = 0;
         strncpy(index->baseFolder, baseF, sizeof(index->baseFolder));
