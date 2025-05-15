@@ -164,7 +164,20 @@ void processCommand(const char *msg, ServerContext *ctx) {
         strcmp(cmd, "SEARCHPAR") == 0
     );
 
+    // ==================== PAI trata da cache antes do fork ====================
     if (is_child_cmd) {
+        if (strcmp(cmd, "CONSULT") == 0 || strcmp(cmd, "COUNTLINES") == 0) {
+            // CONSULT e COUNTLINES recebem o id como primeiro argumento
+            char *temp_rest = strdup(rest);  // copia para nao modificar original
+            char *id_str = strsep(&temp_rest, "|");
+            if (id_str) {
+                int id = atoi(id_str);
+                cacheDocument(ctx->index, id);  // garante que está na cache
+            }
+            free(temp_rest);
+        }
+
+        // só depois da verificação faz fork
         if (fork() == 0) {
             handleChildCommand(cmd, pid, rest, ctx);
             _exit(0);
@@ -173,6 +186,7 @@ void processCommand(const char *msg, ServerContext *ctx) {
         handleParentCommand(cmd, pid, rest, ctx);
     }
 }
+
 
 // ======================== Main ========================
 int main(int argc, char *argv[]) {

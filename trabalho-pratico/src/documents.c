@@ -179,48 +179,34 @@ int addDocument(DocumentIndex *index, const char *titleC, const char *authorsC, 
     return 1;
 }
 
-Document *obterDocumentoDaCache(DocumentIndex *index, int id) { 
-    //verifica se já está na cache
-    for (int i = 0; i < index->tamanhoCache; i++) {
-        if (index->cache[i].id == id) {
-            return &index->cache[i].doc;
-        }
-    }
-    // se nao esta na cache só vai buscar ao disco
-    int pos = documentByID(index, id);
-    if (pos == -1) return NULL;
-
-    Document *doc = createDocument(index->docs[pos].title, index->docs[pos].authors,
-                                   index->docs[pos].year, index->docs[pos].path);
-    if (!doc) return NULL;
-    return doc;
+Document *obterDocumentoDaCache(DocumentIndex *index, int id) {
+    // tenta obter document da cache ou adiciona
+    return cacheDocument(index, id);
 }
 
-void cacheDocument(DocumentIndex *index, int id) {
-    //verifica se ja está na cache
-    for(int i = 0; i < index->tamanhoCache; i++) {
-        if(index->cache[i].id == id) return;
+Document *cacheDocument(DocumentIndex *index, int id) {
+    // verifica se está na cache
+    for (int i = 0; i < index->tamanhoCache; i++) {
+        if (index->cache[i].id == id)
+            return &index->cache[i].doc;
     }
-    
-    //se não está adiciona
+
+    // se não está vai procurar
     int pos = documentByID(index, id);
     if (pos == -1) return NULL;
 
-     
- 
-     //adiciona à cache usando FIFO
+    // adicionar à cache usando FIFO
     if (index->tamanhoCache < index->maxCache) {
         index->cache[index->tamanhoCache].id = id;
-        index->cache[index->tamanhoCache].doc = index->docs[pos];
+        index->cache[index->tamanhoCache].doc = index->docs[pos];  
         index->tamanhoCache++;
         return &index->cache[index->tamanhoCache - 1].doc;
-    } 
-    else {
-        // cache cheia remove o mais antigo
+    } else {
+        // cache cheia remove mais antigo
         for (int i = 1; i < index->maxCache; i++) {
             index->cache[i - 1] = index->cache[i];
         }
-        // adiciona na ultima posição
+        // adicionar à ultima posição
         index->cache[index->maxCache - 1].id = id;
         index->cache[index->maxCache - 1].doc = index->docs[pos];
         return &index->cache[index->maxCache - 1].doc;
@@ -336,7 +322,12 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
     int active = 0;
     int pipefd[2];
     pid_t pids[totalDocs];
-    *matching_count = 0;    
+    *matching_count = 0; 
+
+
+      for (int i = 0; i < totalDocs; i++) {
+        cacheDocument(index, index->docs[i].id); //documentos carregados na cache
+    }
 
     //Fazer o pipe que vai ser reutilizado para todos os docs
     if(pipe(pipefd) == -1) {
@@ -365,16 +356,6 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
             //So escreve no pipe se encontra a keyword
             close(pipefd[0]); // fecha read end
 
-            Document *doc = obterDocumentoDaCache(index, index->docs[i].id);
-            if(!doc) _exit(1);
-
-            char path[512];
-            if(index->baseFolder[strlen(index->baseFolder)-1]=='/'){
-                snprintf(path,sizeof(path),"%s%s",index->baseFolder,doc->path);
-            }
-            else {
-                snprintf(path,sizeof(path),"%s%s", index->baseFolder, doc->path);
-            }
 
             //Executa grep -q (quiet não imprime nada)
             execlp("grep", "grep", "-q", keyword, path, (char *)NULL);

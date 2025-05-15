@@ -71,7 +71,7 @@ void freeDocument(void *doc);
 
 Document *obterDocumentoDaCache(DocumentIndex *index, int id);
 
-void cacheDocument(DocumentIndex *index, int id); 
+Document *cacheDocument(DocumentIndex *index, int id); 
 
 
 // REST IN PISS REMOVEASPAS
