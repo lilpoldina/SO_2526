@@ -117,7 +117,7 @@ void loadIndexFromDisc(DocumentIndex *index) {
     if(readBytes < 0) {
         perror("read");
     }
-    else if(readBytes != sizeof(DocumentIndex)) {
+    else if(readBytes == 0) {
         write(2, "Read incompleto\n", 17);
     }
 

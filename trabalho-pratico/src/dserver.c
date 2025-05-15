@@ -169,7 +169,8 @@ void processCommand(const char *msg, ServerContext *ctx) {
         if (strcmp(cmd, "CONSULT") == 0 || strcmp(cmd, "COUNTLINES") == 0) {
             // CONSULT e COUNTLINES recebem o id como primeiro argumento
             char *temp_rest = strdup(rest);  // copia para nao modificar original
-            char *id_str = strsep(&temp_rest, "|");
+            char *temp_ptr = temp_rest;
+            char *id_str = strsep(&temp_ptr, "|");
             if (id_str) {
                 int id = atoi(id_str);
                 cacheDocument(ctx->index, id);  // garante que está na cache
