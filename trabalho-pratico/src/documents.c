@@ -325,9 +325,6 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
     *matching_count = 0; 
 
 
-      for (int i = 0; i < totalDocs; i++) {
-        cacheDocument(index, index->docs[i].id); //documentos carregados na cache
-    }
 
     //Fazer o pipe que vai ser reutilizado para todos os docs
     if(pipe(pipefd) == -1) {
