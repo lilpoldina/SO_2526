@@ -164,21 +164,30 @@ void processCommand(const char *msg, ServerContext *ctx) {
         strcmp(cmd, "SEARCHPAR") == 0
     );
 
-    // ==================== PAI trata da cache antes do fork ====================
     if (is_child_cmd) {
+        // PAI trata da cache antes do fork
         if (strcmp(cmd, "CONSULT") == 0 || strcmp(cmd, "COUNTLINES") == 0) {
             // CONSULT e COUNTLINES recebem o id como primeiro argumento
-            char *temp_rest = strdup(rest);  // copia para nao modificar original
+            char *temp_rest = strdup(rest);  // copia para não modificar o original
             char *temp_ptr = temp_rest;
             char *id_str = strsep(&temp_ptr, "|");
             if (id_str) {
                 int id = atoi(id_str);
-                cacheDocument(ctx->index, id);  // garante que está na cache
+                cacheDocument(ctx->index, id);  // adiciona à cache no pai 
             }
             free(temp_rest);
         }
 
-        // só depois da verificação faz fork
+        if (strcmp(cmd, "SEARCH") == 0 || strcmp(cmd, "SEARCHPAR") == 0) {
+            // O pai garante que todos os documentos estão na cache 
+            int count = getDocumentCount(ctx->index);
+            for (int i = 0; i < count; i++) {
+                int id = getDocumentIDByIndex(ctx->index, i);
+                cacheDocument(ctx->index, id);
+            }
+        }
+
+        // agora sim faz fork
         if (fork() == 0) {
             handleChildCommand(cmd, pid, rest, ctx);
             _exit(0);
