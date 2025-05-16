@@ -30,11 +30,6 @@ int getDocumentYear(Document *doc);
 
 const char *getDocumentPath(Document *doc);
 
-int getDocumentCount(DocumentIndex *index);
-
-int getDocumentIDByIndex(DocumentIndex *index, int pos);
-
-
 int getDocumentID(Document *doc);
 
 // Adiciona um novo documento. Retorna 1 se sucesso, 0 se erro. new_id recebe o ID atribuído.

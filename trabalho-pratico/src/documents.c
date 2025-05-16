@@ -71,16 +71,6 @@ int getDocumentID(Document *doc) {
     return doc->id;
 }
 
-int getDocumentCount(DocumentIndex *index) {
-    return index->count;
-}
-
-int getDocumentIDByIndex(DocumentIndex *index, int pos) {
-    if (pos >= 0 && pos < index->count)
-        return index->docs[pos].id;
-    return -1;
-}
-
 
 
 //Auxiliar para encontrar um documento pelo ID
@@ -333,6 +323,11 @@ int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcesso
     int pipefd[2];
     pid_t pids[totalDocs];
     *matching_count = 0; 
+
+
+      for (int i = 0; i < totalDocs; i++) {
+        cacheDocument(index, index->docs[i].id); //documentos carregados na cache
+    }
 
     //Fazer o pipe que vai ser reutilizado para todos os docs
     if(pipe(pipefd) == -1) {
