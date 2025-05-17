@@ -316,6 +316,18 @@ int countLineswKey(DocumentIndex *index, int idC, const char *keyword, int *line
     }
 }
 
+int listAllDocuments(DocumentIndex *index, Document **buffer, int max, int *count_out) {
+    if (!index || !buffer || !count_out) return 0;
+
+    int i;
+    for (i = 0; i < index->count && i < max; i++) {
+        buffer[i] = &index->docs[i];
+    }
+
+    *count_out = i;
+    return 1;
+}
+
 int pesquisaConcorrente(DocumentIndex *index, const char *keyword, int nProcessos, int *matching_ids, int *matching_count) {
 
     int totalDocs = index->count;

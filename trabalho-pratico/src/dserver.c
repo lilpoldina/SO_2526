@@ -79,6 +79,28 @@ void handleParentCommand(const char *cmd, int pid, char *args, ServerContext *ct
             snprintf(response, sizeof(response), "Failed to delete document %d\n", id);
         }
     }
+    else if (strcmp(cmd, "LIST") == 0) {
+        Document *docs[MAX_DOCS];  // tamanho fixo de buffer
+        int count = 0;
+
+        if (listAllDocuments(ctx->index, docs, MAX_DOCS, &count)) {
+            char temp[1024] = {0};
+
+            for (int i = 0; i < count; i++) {
+               Document *d = docs[i];
+               char line[256];
+               snprintf(line, sizeof(line), 
+                         "ID: %d | Title: %s | Authors: %s | Year: %d\n",
+                         getDocumentID(d), getDocumentTitle(d),
+                         getDocumentAuthors(d), getDocumentYear(d));
+                strncat(temp, line, sizeof(temp) - strlen(temp) - 1);
+            }
+
+            snprintf(response, sizeof(response), "%s", temp);
+        } else {
+            snprintf(response, sizeof(response), "No documents indexed.\n");
+        }
+    }
 
     else {
         snprintf(response, sizeof(response), "Unknown command: %s\n", cmd);

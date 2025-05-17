@@ -18,7 +18,8 @@ typedef enum {
     CMD_COUNT_LINES,
     CMD_SEARCH,
     CMD_SEARCH_PARALLEL,
-    CMD_SHUTDOWN
+    CMD_SHUTDOWN,
+    CMD_LIST
 
 } CommandType;
 
@@ -46,6 +47,7 @@ void usage() {
     writeStr("  ./dclient -d \"key\"\n");
     writeStr("  ./dclient -l \"key\" \"keyword\"\n");
     writeStr("  ./dclient -s \"keyword\" [nr_processes]\n");
+    writeStr("  ./dclient -t\n");
     writeStr("  ./dclient -f\n");
     _exit(1);
 }
@@ -105,6 +107,13 @@ int main(int argc, char *argv[]) {
         strncpy(req.key, argv[2], sizeof(req.key));
         strncpy(req.keyword, argv[3], sizeof(req.keyword));
         snprintf(message, sizeof(message), "COUNTLINES|%d|%s|%s", pid, req.key, req.keyword);
+    }
+
+    //Comando LIST
+    else if(strcmp(argv[1], "-t") == 0 && argc == 2) {
+        req.cmd = CMD_LIST;
+
+        snprintf(message, sizeof(message), "LIST|%d", pid);
     }
 
     //Pesquisa concorrente / pesquisa normal

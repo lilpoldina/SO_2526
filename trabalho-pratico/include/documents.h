@@ -32,6 +32,8 @@ const char *getDocumentPath(Document *doc);
 
 int getDocumentID(Document *doc);
 
+int listAllDocuments(DocumentIndex *index, Document **buffer, int max, int *count_out);
+
 // Adiciona um novo documento. Retorna 1 se sucesso, 0 se erro. new_id recebe o ID atribuído.
 int addDocument(DocumentIndex *index, const char *title, const char *authors, int year, const char *path, int *new_id);
 
