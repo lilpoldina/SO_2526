@@ -37,7 +37,7 @@ typedef struct {
 
 
 void writeStr(const char *str) {
-    write(1, str, strlen(str)); // escreve no stdout (fd=1)
+    write(STDOUT_FILENO, str, strlen(str)); // escreve no stdout (fd=1)
 }
 
 void usage() {
@@ -163,7 +163,7 @@ int main(int argc, char *argv[]) {
     ssize_t n = read(fd_resp, buffer, sizeof(buffer) - 1);
     if(n > 0) {
         buffer[n] = '\0';
-        write(1, buffer, n);
+        write(STDOUT_FILENO, buffer, n);
     }
     else writeStr("Sem resposta do server\n");
 
